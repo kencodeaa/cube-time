@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#070A10" />
+  <title>CUBE TIME</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <!-- Topbar nhỏ gọn -->
+  <header class="app-header glass-surface" id="app-header">
+    <div class="header-inner">
+      <button type="button" class="brand-btn" data-nav="timer" aria-label="CUBE TIME">
+        <img src="./assets/logo.svg" alt="" class="brand-logo" />
+        <span class="brand-name">CUBE TIME</span>
+      </button>
+
+      <nav class="main-nav" aria-label="Điều hướng chính">
+        <button type="button" class="nav-item active" data-nav="timer">
+          <span class="nav-label">Timer</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="algorithms">
+          <span class="nav-label">Algorithms</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="statistics">
+          <span class="nav-label">Statistics</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="room">
+          <span class="nav-label">Room</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- VIEW 1 (MẶC ĐỊNH): TIMER -->
+    <section id="view-timer" class="view active" aria-label="Rubik 3x3 Timer">
+      <div class="timer-layout">
+        <div class="timer-workspace">
+          <div class="timer-controls-bar" id="timer-toolbar">
+            <div class="session-controls">
+              <label for="session-select" class="sr-only">Chọn Session</label>
+              <select id="session-select" class="minimal-select" title="Chọn session"></select>
+              <button type="button" class="ctrl-icon-btn" id="btn-new-session" title="Tạo session mới">+</button>
+              <button type="button" class="ctrl-icon-btn" id="btn-rename-session" title="Đổi tên session">✎</button>
+              <button type="button" class="ctrl-icon-btn ctrl-icon-danger" id="btn-delete-session" title="Xóa session hiện tại">✕</button>
+            </div>
+
+            <label class="toggle-control" title="Bật/tắt 15 giây quan sát chuẩn WCA">
+              <input type="checkbox" id="toggle-inspection" />
+              <span class="toggle-track"></span>
+              <span class="toggle-text">Inspection 15s</span>
+            </label>
+          </div>
+
+          <div class="scramble-zone" id="scramble-card">
+            <p class="scramble-text mono" id="scramble-text">Loading WCA 3x3 scramble...</p>
+            <p class="scramble-error hidden" id="scramble-error"></p>
+            <div class="scramble-actions">
+              <button type="button" class="ghost-btn" id="btn-new-scramble" title="Tạo scramble mới (Phím N)">
+                New Scramble
+              </button>
+              <button type="button" class="ghost-btn" id="btn-copy-scramble" title="Sao chép scramble">
+                Copy
+              </button>
+            </div>
+          </div>
+
+          <div
+            class="timer-touch-zone"
+            id="timer-touch-zone"
+            role="button"
+            tabindex="0"
+            aria-label="Khu vực bấm giờ. Giữ Space hoặc chạm giữ 0.3 giây để sẵn sàng, thả ra để bắt đầu."
+          >
+            <div class="timer-status-text" id="timer-status-pill">Hold Space or Touch (0.3s)</div>
+
+            <div class="timer-display mono" id="timer-display">0.00</div>
+
+            <div class="last-solve-actions" id="last-solve-actions">
+              <button type="button" class="penalty-btn" id="btn-last-ok" disabled title="Bỏ penalty">OK</button>
+              <button type="button" class="penalty-btn" id="btn-last-plus2" disabled title="Phạt +2 giây (Phím 2)">+2</button>
+              <button type="button" class="penalty-btn" id="btn-last-dnf" disabled title="Đánh dấu DNF (Phím D)">DNF</button>
+              <button type="button" class="penalty-btn penalty-btn-danger" id="btn-last-delete" disabled title="Xóa lần giải gần nhất (Shift + Delete)">Delete</button>
+            </div>
+
+            <div class="quick-stats-bar" id="timer-sub-stats" aria-label="Thống kê nhanh">
+              <div class="quick-stat-item">
+                <span>PB</span>
+                <strong class="mono" id="timer-pb">--</strong>
+              </div>
+              <div class="quick-stat-divider" aria-hidden="true"></div>
+              <div class="quick-stat-item">
+                <span>ao5</span>
+                <strong class="mono" id="timer-ao5">--</strong>
+              </div>
+              <div class="quick-stat-divider" aria-hidden="true"></div>
+              <div class="quick-stat-item">
+                <span>ao12</span>
+                <strong class="mono" id="timer-ao12">--</strong>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" class="mobile-history-trigger glass-surface" id="btn-mobile-history">
+            <span>History (<strong id="mobile-history-count">0</strong>)</span>
+            <span class="mono mobile-last-label" id="mobile-history-last">Last: --</span>
+          </button>
+        </div>
+
+        <aside class="history-panel glass-surface" id="history-panel" aria-label="Lịch sử giải">
+          <div class="history-header">
+            <div class="history-header-title">
+              <h2>History</h2>
+              <span class="history-meta" id="history-count-label">0 solves</span>
+            </div>
+            <div class="history-header-actions">
+              <button type="button" class="ghost-btn ghost-btn-danger" id="btn-clear-session" title="Xóa toàn bộ lịch sử session hiện tại">
+                Clear
+              </button>
+              <button type="button" class="ctrl-icon-btn mobile-only" id="btn-close-history" aria-label="Đóng lịch sử">
+                ✕
+              </button>
+            </div>
+          </div>
+
+          <div class="history-quick-summary">
+            <div class="mini-stat">
+              <span>PB</span>
+              <strong class="mono" id="history-best">--</strong>
+            </div>
+            <div class="mini-stat">
+              <span>ao5</span>
+              <strong class="mono" id="history-ao5">--</strong>
+            </div>
+            <div class="mini-stat">
+              <span>ao12</span>
+              <strong class="mono" id="history-ao12">--</strong>
+            </div>
+          </div>
+
+          <ul class="history-list" id="history-list">
+            <li class="history-empty">No solves yet</li>
+          </ul>
+        </aside>
+      </div>
+      <div class="drawer-backdrop hidden" id="history-backdrop"></div>
+    </section>
+
+    <!-- VIEW 2: ALGORITHMS (Placeholder Giai đoạn 3) -->
+    <!-- VIEW 2: ALGORITHMS (Giai đoạn 3) -->
+    <section id="view-algorithms" class="view alg-view" aria-label="Algorithms Library">
+      <div class="alg-container">
+        <!-- Header & Counters -->
+        <header class="alg-header">
+          <div class="alg-header-left">
+            <h1>Algorithms</h1>
+            <div class="alg-header-stats">
+              <span class="alg-stat-pill">Total <strong class="mono" id="alg-total-count">0</strong></span>
+              <span class="alg-stat-pill">Learned <strong class="mono" id="alg-learned-count">0</strong></span>
+              <span class="alg-stat-pill">Favorites <strong class="mono" id="alg-fav-count">0</strong></span>
+            </div>
+          </div>
+
+          <div class="alg-header-actions">
+            <div class="segmented-group" role="group" aria-label="Chế độ Algorithms">
+              <button type="button" class="seg-btn active" data-alg-mode="BROWSE">Browse</button>
+              <button type="button" class="seg-btn" data-alg-mode="PRACTICE">Practice Mode</button>
+            </div>
+            <button type="button" class="btn-accent" id="btn-open-custom-alg">+ Add Custom</button>
+          </div>
+        </header>
+
+        <!-- PANEL 1: BROWSE & SEARCH -->
+        <div id="alg-browse-panel">
+          <div class="alg-toolbar glass-surface">
+            <div class="alg-toolbar-row">
+              <div class="segmented-group" role="group" aria-label="Chọn phương pháp">
+                <button type="button" class="seg-btn active" data-alg-method="CFOP">CFOP</button>
+                <button type="button" class="seg-btn" data-alg-method="Roux">Roux</button>
+                <button type="button" class="seg-btn" data-alg-method="ZZ">ZZ</button>
+              </div>
+
+              <div class="segmented-group alg-cat-group" id="alg-category-bar" role="group" aria-label="Danh mục"></div>
+            </div>
+
+            <div class="alg-toolbar-row">
+              <div class="alg-search-wrap">
+                <label for="alg-search-input" class="sr-only">Tìm kiếm công thức</label>
+                <input
+                  type="search"
+                  id="alg-search-input"
+                  class="alg-search-input"
+                  placeholder="Tìm theo tên case, mã (OLL 45) hoặc notation (R U R' U')..."
+                />
+              </div>
+
+              <div class="alg-filter-group">
+                <div class="segmented-group" role="group" aria-label="Lọc trạng thái học">
+                  <button type="button" class="seg-btn active" data-alg-filter="ALL">All</button>
+                  <button type="button" class="seg-btn" data-alg-filter="FAVORITES">Favorites</button>
+                  <button type="button" class="seg-btn" data-alg-filter="LEARNED">Learned</button>
+                  <button type="button" class="seg-btn" data-alg-filter="NOT_LEARNED">Not Learned</button>
+                </div>
+
+                <label for="alg-sort-select" class="sr-only">Sắp xếp</label>
+                <select id="alg-sort-select" class="minimal-select">
+                  <option value="DEFAULT">Default Order</option>
+                  <option value="NAME_ASC">Name (A–Z)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="alg-grid" id="alg-grid"></div>
+        </div>
+
+        <!-- PANEL 2: PRACTICE MODE -->
+        <div id="alg-practice-panel" class="hidden">
+          <div class="practice-setup glass-surface" id="practice-setup-box">
+            <h2>Algorithm Practice Mode</h2>
+            <p class="practice-desc">Chọn phương pháp, danh mục và phạm vi case để tự kiểm tra trí nhớ công thức.</p>
+
+            <div class="practice-form-grid">
+              <div class="form-field">
+                <label for="practice-method-select">Method</label>
+                <select id="practice-method-select" class="minimal-select">
+                  <option value="CFOP">CFOP</option>
+                  <option value="Roux">Roux</option>
+                  <option value="ZZ">ZZ</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="practice-category-select">Category</label>
+                <select id="practice-category-select" class="minimal-select"></select>
+              </div>
+              <div class="form-field">
+                <label for="practice-scope-select">Scope</label>
+                <select id="practice-scope-select" class="minimal-select">
+                  <option value="ALL">All Cases</option>
+                  <option value="NOT_LEARNED">Not Learned Only</option>
+                  <option value="FAVORITES">Favorites Only</option>
+                  <option value="CUSTOM_PICK">Select Specific Cases</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="practice-checklist-wrap hidden" id="practice-checklist-wrap">
+              <span class="modal-label">Chọn các case muốn luyện</span>
+              <div class="practice-checklist" id="practice-checklist"></div>
+            </div>
+
+            <button type="button" class="btn-accent" id="practice-start-btn">Start Practice</button>
+          </div>
+
+          <div class="practice-stage glass-surface hidden" id="practice-stage-box">
+            <div class="practice-stage-top">
+              <span class="history-meta mono" id="practice-progress-text">Case 1 / 1</span>
+              <div class="practice-mini-stats">
+                <span>Practiced: <strong class="mono" id="practice-stat-total">0</strong></span>
+                <span>Remembered: <strong class="mono accent-text" id="practice-stat-remembered">0</strong></span>
+                <span>Need Practice: <strong class="mono" id="practice-stat-retry">0</strong></span>
+              </div>
+              <button type="button" class="ghost-btn" id="practice-quit-btn">Exit</button>
+            </div>
+
+            <div class="practice-card-body">
+              <span class="alg-code-badge mono" id="practice-case-meta">CFOP · PLL</span>
+              <h3 class="practice-case-title" id="practice-case-name">T Perm</h3>
+
+              <div class="practice-answer-box hidden" id="practice-answer-box">
+                <div class="alg-notation-box mono" id="practice-answer-algo"></div>
+                <div class="practice-variants mono" id="practice-answer-variants"></div>
+              </div>
+
+              <button type="button" class="btn-accent" id="practice-reveal-btn">Reveal Algorithm</button>
+
+              <div class="practice-rate-row hidden" id="practice-rate-row">
+                <button type="button" class="penalty-btn" id="practice-remembered-btn">Remembered</button>
+                <button type="button" class="penalty-btn penalty-btn-danger" id="practice-retry-btn">Need Practice</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="practice-summary glass-surface hidden" id="practice-summary-box">
+            <h2>Session Complete</h2>
+            <p id="practice-summary-text"></p>
+            <div class="modal-actions-row">
+              <button type="button" class="btn-accent hidden" id="practice-retry-missed-btn">Practice Need Practice Cases</button>
+              <button type="button" class="penalty-btn" id="practice-restart-btn">New Setup</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: STATISTICS (Giai đoạn 2) -->
+    <section id="view-statistics" class="view stats-view" aria-label="Statistics">
+      <div class="stats-container">
+        <!-- 1. Header & Session Selector -->
+        <header class="stats-header">
+          <div class="stats-header-left">
+            <h1>Statistics</h1>
+            <span class="stats-scope-badge" id="stats-scope-badge">Main 3x3</span>
+          </div>
+          <div class="stats-header-right">
+            <label for="stats-session-select" class="sr-only">Lọc theo session</label>
+            <select id="stats-session-select" class="minimal-select stats-session-select"></select>
+          </div>
+        </header>
+
+        <!-- 2. Performance Overview -->
+        <section class="stats-overview-grid" aria-label="Performance Overview">
+          <article class="stats-card glass-surface">
+            <span class="stats-card-label">Total Solves</span>
+            <strong class="stats-card-value mono" id="stats-ov-total">0</strong>
+            <span class="stats-card-sub">Selected scope</span>
+          </article>
+          <article class="stats-card glass-surface">
+            <span class="stats-card-label">Best Single</span>
+            <strong class="stats-card-value mono" id="stats-ov-best">--</strong>
+            <span class="stats-card-sub" id="stats-ov-best-sub">No valid solve</span>
+          </article>
+          <article class="stats-card glass-surface">
+            <span class="stats-card-label">Current Ao5</span>
+            <strong class="stats-card-value mono" id="stats-ov-ao5">--</strong>
+            <span class="stats-card-sub" id="stats-ov-ao5-sub">Need 5 more</span>
+          </article>
+          <article class="stats-card glass-surface">
+            <span class="stats-card-label">Current Ao12</span>
+            <strong class="stats-card-value mono" id="stats-ov-ao12">--</strong>
+            <span class="stats-card-sub" id="stats-ov-ao12-sub">Need 12 more</span>
+          </article>
+          <article class="stats-card glass-surface stats-card-accent">
+            <span class="stats-card-label">Personal Best</span>
+            <strong class="stats-card-value mono" id="stats-ov-pb">--</strong>
+            <span class="stats-card-sub">All-time single</span>
+          </article>
+        </section>
+
+        <!-- 3. Progress Chart -->
+        <section class="stats-panel glass-surface" aria-label="Progress Chart">
+          <div class="stats-panel-header">
+            <div>
+              <h2>Progress Chart</h2>
+              <div class="chart-series-toggles">
+                <label class="series-toggle">
+                  <input type="checkbox" id="chart-toggle-solves" checked />
+                  <span class="legend-dot dot-solve"></span>
+                  <span>Solves</span>
+                </label>
+                <label class="series-toggle">
+                  <input type="checkbox" id="chart-toggle-ao5" checked />
+                  <span class="legend-dot dot-ao5"></span>
+                  <span>Ao5</span>
+                </label>
+                <label class="series-toggle">
+                  <input type="checkbox" id="chart-toggle-ao12" checked />
+                  <span class="legend-dot dot-ao12"></span>
+                  <span>Ao12</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="segmented-group" role="group" aria-label="Khoảng dữ liệu biểu đồ">
+              <button type="button" class="seg-btn" data-chart-range="20">20</button>
+              <button type="button" class="seg-btn active" data-chart-range="50">50</button>
+              <button type="button" class="seg-btn" data-chart-range="100">100</button>
+              <button type="button" class="seg-btn" data-chart-range="ALL">All</button>
+            </div>
+          </div>
+
+          <div class="chart-stage">
+            <canvas id="stats-progress-canvas"></canvas>
+            <div class="chart-tooltip hidden" id="stats-chart-tooltip"></div>
+            <div class="chart-empty-state" id="stats-chart-empty">
+              Chưa có lượt giải nào để hiển thị biểu đồ tiến bộ.
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. Average Analysis -->
+        <section class="stats-panel glass-surface" aria-label="Average Analysis">
+          <div class="stats-panel-header">
+            <h2>Average Analysis</h2>
+          </div>
+          <div class="avg-analysis-grid">
+            <div class="avg-box">
+              <span class="avg-name">Ao5</span>
+              <div class="avg-pair">
+                <div>
+                  <span class="avg-sub">Current</span>
+                  <strong class="mono" id="stats-cur-ao5">--</strong>
+                </div>
+                <div>
+                  <span class="avg-sub">Best</span>
+                  <strong class="mono accent-text" id="stats-best-ao5">--</strong>
+                </div>
+              </div>
+            </div>
+            <div class="avg-box">
+              <span class="avg-name">Ao12</span>
+              <div class="avg-pair">
+                <div>
+                  <span class="avg-sub">Current</span>
+                  <strong class="mono" id="stats-cur-ao12">--</strong>
+                </div>
+                <div>
+                  <span class="avg-sub">Best</span>
+                  <strong class="mono accent-text" id="stats-best-ao12">--</strong>
+                </div>
+              </div>
+            </div>
+            <div class="avg-box">
+              <span class="avg-name">Ao50</span>
+              <div class="avg-pair">
+                <div>
+                  <span class="avg-sub">Current</span>
+                  <strong class="mono" id="stats-cur-ao50">--</strong>
+                </div>
+                <div>
+                  <span class="avg-sub">Best</span>
+                  <strong class="mono accent-text" id="stats-best-ao50">--</strong>
+                </div>
+              </div>
+            </div>
+            <div class="avg-box">
+              <span class="avg-name">Ao100</span>
+              <div class="avg-pair">
+                <div>
+                  <span class="avg-sub">Current</span>
+                  <strong class="mono" id="stats-cur-ao100">--</strong>
+                </div>
+                <div>
+                  <span class="avg-sub">Best</span>
+                  <strong class="mono accent-text" id="stats-best-ao100">--</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. Solve History Analysis -->
+        <section class="stats-panel glass-surface" aria-label="Solve History Analysis">
+          <div class="stats-panel-header stats-history-controls">
+            <div class="stats-history-title-group">
+              <h2>Solve History</h2>
+              <span class="history-meta" id="stats-history-summary">Showing 0 of 0</span>
+            </div>
+
+            <div class="stats-history-tools">
+              <div class="segmented-group" role="group" aria-label="Lọc theo penalty">
+                <button type="button" class="seg-btn active" data-penalty-filter="ALL">All</button>
+                <button type="button" class="seg-btn" data-penalty-filter="OK">Normal</button>
+                <button type="button" class="seg-btn" data-penalty-filter="PLUS_TWO">+2</button>
+                <button type="button" class="seg-btn" data-penalty-filter="DNF">DNF</button>
+              </div>
+
+              <label for="stats-history-sort" class="sr-only">Sắp xếp lịch sử</label>
+              <select id="stats-history-sort" class="minimal-select">
+                <option value="NEWEST">Newest</option>
+                <option value="OLDEST">Oldest</option>
+                <option value="FASTEST">Fastest</option>
+                <option value="SLOWEST">Slowest</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="stats-table-wrap">
+            <table class="stats-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Time</th>
+                  <th>Penalty</th>
+                  <th>Ao5</th>
+                  <th>Ao12</th>
+                  <th>Scramble</th>
+                  <th aria-label="Xóa"></th>
+                </tr>
+              </thead>
+              <tbody id="stats-history-tbody">
+                <tr>
+                  <td colspan="7" class="stats-table-empty">Chưa có lượt giải nào.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="stats-load-more-wrap">
+            <button type="button" class="ghost-btn hidden" id="stats-load-more">Load more</button>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- VIEW 4: ROOM (Placeholder Giai đoạn 4) -->
+    <!-- VIEW 4: ROOM (Giai đoạn 4) -->
+    <section id="view-room" class="view room-view" aria-label="Online Room">
+      <div class="room-container">
+        <div class="room-banner hidden" id="room-config-alert">
+          Chưa cấu hình Supabase. Hãy điền <code>url</code> và <code>anonKey</code> trong <code>supabase.js</code> để bật Online Room (Timer cá nhân vẫn hoạt động bình thường).
+        </div>
+
+        <div class="room-banner hidden" id="room-connection-banner"></div>
+
+        <!-- MÀN HÌNH 1: ROOM HOME (CREATE / JOIN / RECENT) -->
+        <div id="room-home-screen">
+          <header class="stats-header">
+            <div class="stats-header-left">
+              <h1>Online Room</h1>
+              <span class="stats-scope-badge">3x3 Live</span>
+            </div>
+          </header>
+
+          <div class="room-home-grid">
+            <article class="stats-panel glass-surface">
+              <h2>Create Room</h2>
+              <form id="room-create-form" class="alg-custom-form">
+                <div class="form-field">
+                  <label for="room-create-nick">Nickname</label>
+                  <input type="text" id="room-create-nick" class="alg-input" maxlength="24" required placeholder="VD: MinhCuber" />
+                </div>
+                <div class="practice-form-grid">
+                  <div class="form-field">
+                    <label for="room-create-mode">Mode</label>
+                    <select id="room-create-mode" class="minimal-select">
+                      <option value="SIMULTANEOUS">Simultaneous</option>
+                      <option value="TURN_BASED">Turn-Based</option>
+                    </select>
+                  </div>
+                  <div class="form-field">
+                    <label for="room-create-rounds">Rounds</label>
+                    <select id="room-create-rounds" class="minimal-select">
+                      <option value="3">3 Rounds</option>
+                      <option value="5" selected>5 Rounds</option>
+                      <option value="12">12 Rounds</option>
+                    </select>
+                  </div>
+                </div>
+                <button type="submit" class="btn-accent" id="room-create-btn">Create Room</button>
+              </form>
+            </article>
+
+            <article class="stats-panel glass-surface">
+              <h2>Join Room</h2>
+              <form id="room-join-form" class="alg-custom-form">
+                <div class="form-field">
+                  <label for="room-join-code">Room Code</label>
+                  <input type="text" id="room-join-code" class="alg-input mono" maxlength="8" required placeholder="VD: K7M2P9" style="text-transform:uppercase" />
+                </div>
+                <div class="form-field">
+                  <label for="room-join-nick">Nickname</label>
+                  <input type="text" id="room-join-nick" class="alg-input" maxlength="24" required placeholder="Tên hiển thị của bạn" />
+                </div>
+                <button type="submit" class="btn-accent" id="room-join-btn">Join Room</button>
+              </form>
+            </article>
+          </div>
+
+          <div class="room-home-grid">
+            <article class="stats-panel glass-surface">
+              <h2>Recent Rooms</h2>
+              <ul class="room-recent-list" id="room-recent-list"></ul>
+            </article>
+
+            <article class="stats-panel glass-surface">
+              <h2>How It Works</h2>
+              <ul class="room-guide-list">
+                <li><strong>Simultaneous:</strong> Mọi người nhận chung 1 scramble và đếm ngược cùng lúc theo giờ server.</li>
+                <li><strong>Turn-Based:</strong> Người chơi giải lần lượt theo thứ tự; người khác theo dõi trực tiếp.</li>
+                <li><strong>Độc lập:</strong> Kết quả phòng chỉ lưu trên Supabase, không trộn vào lịch sử cá nhân.</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+
+        <!-- MÀN HÌNH 2: ROOM LOBBY & ARENA -->
+        <div id="room-lobby-screen" class="hidden">
+          <header class="room-lobby-header glass-surface">
+            <div class="room-lobby-meta">
+              <div class="room-code-wrap">
+                <span class="history-meta">Room</span>
+                <strong class="mono room-code-big" id="room-code-display">------</strong>
+                <button type="button" class="ghost-btn" id="room-copy-code-btn">Copy Invite Code</button>
+              </div>
+              <div class="room-badges">
+                <span class="stats-scope-badge" id="room-mode-badge">Simultaneous</span>
+                <span class="alg-stat-pill" id="room-round-badge">Round 0 / 5</span>
+                <span class="alg-stat-pill" id="room-status-badge">LOBBY</span>
+              </div>
+            </div>
+
+            <div class="room-lobby-actions">
+              <button type="button" class="penalty-btn" id="room-ready-btn">Ready</button>
+              <button type="button" class="btn-accent" id="room-start-round-btn" disabled>Start Round 1</button>
+              <button type="button" class="penalty-btn penalty-btn-danger" id="room-leave-btn">Leave</button>
+            </div>
+          </header>
+
+          <div class="room-banner banner-error hidden" id="room-expired-banner">
+            <span>Phòng này đã hết hạn hoặc đã đóng.</span>
+            <button type="button" class="ghost-btn" id="room-expired-back-btn">Back to Room Home</button>
+          </div>
+
+          <!-- Khu vực thi đấu (hiển thị khi round bắt đầu) -->
+          <section class="room-arena glass-surface hidden" id="room-arena-box">
+            <div class="room-turn-bar">
+              <span id="room-turn-banner">Waiting...</span>
+              <button type="button" class="ghost-btn ghost-btn-danger hidden" id="room-skip-turn-btn">Skip Offline Turn</button>
+            </div>
+
+            <p class="scramble-text mono" id="room-scramble-text">--</p>
+
+            <div class="room-timer-pad" id="room-timer-pad" tabindex="0">
+              <div class="timer-status-text" id="room-timer-status">Waiting</div>
+              <div class="room-timer-display mono" id="room-timer-display">0.00</div>
+            </div>
+
+            <div class="room-submit-row hidden" id="room-submit-row">
+              <button type="button" class="penalty-btn" id="room-pen-ok">OK</button>
+              <button type="button" class="penalty-btn" id="room-pen-plus2">+2</button>
+              <button type="button" class="penalty-btn" id="room-pen-dnf">DNF</button>
+              <button type="button" class="btn-accent" id="room-submit-result-btn">Submit Result</button>
+            </div>
+          </section>
+
+          <div class="room-body-grid">
+            <article class="stats-panel glass-surface">
+              <div class="stats-panel-header">
+                <h2>Participants (<span id="room-member-count">0</span>)</h2>
+              </div>
+              <ul class="room-members-list" id="room-members-list"></ul>
+            </article>
+
+            <article class="stats-panel glass-surface">
+              <div class="stats-panel-header">
+                <h2>Live Results</h2>
+              </div>
+              <div class="stats-table-wrap">
+                <table class="stats-table">
+                  <thead>
+                    <tr>
+                      <th>Nickname</th>
+                      <th>Round</th>
+                      <th>Time</th>
+                      <th>Penalty</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="room-results-tbody"></tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal xem chi tiết một lần giải (dùng chung cho cả Timer và Statistics) -->
+  <div class="modal-overlay hidden" id="solve-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card glass-surface">
+      <div class="modal-header">
+        <h3 id="modal-title">Solve Details</h3>
+        <button type="button" class="ctrl-icon-btn" id="btn-close-modal" aria-label="Đóng">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-time mono" id="modal-solve-time">0.00</div>
+        <div class="modal-meta" id="modal-solve-date"></div>
+        <div class="modal-scramble-box">
+          <span class="modal-label">Scramble</span>
+          <p class="mono" id="modal-solve-scramble"></p>
+        </div>
+        <div class="modal-actions-row">
+          <button type="button" class="penalty-btn" id="modal-btn-ok">OK</button>
+          <button type="button" class="penalty-btn" id="modal-btn-plus2">+2</button>
+          <button type="button" class="penalty-btn" id="modal-btn-dnf">DNF</button>
+          <button type="button" class="penalty-btn penalty-btn-danger" id="modal-btn-delete">Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- Modal Detail View cho Algorithm -->
+  <div class="modal-overlay hidden" id="alg-detail-modal" role="dialog" aria-modal="true" aria-labelledby="alg-detail-title">
+    <div class="modal-card modal-card-wide glass-surface">
+      <div class="modal-header">
+        <span class="history-meta" id="alg-detail-meta">CFOP · PLL</span>
+        <button type="button" class="ctrl-icon-btn" id="alg-detail-close" aria-label="Đóng">✕</button>
+      </div>
+
+      <div class="alg-detail-title-row">
+        <h3 id="alg-detail-title">T Perm</h3>
+        <span class="alg-custom-tag hidden" id="alg-detail-custom-badge">Custom</span>
+      </div>
+
+      <div class="alg-detail-showcase">
+        <div class="alg-detail-visual" id="alg-detail-visual"></div>
+        <div class="alg-detail-algo-col">
+          <div class="alg-notation-box mono" id="alg-detail-algo"></div>
+          <button type="button" class="btn-accent" id="alg-detail-copy">Copy Algorithm</button>
+        </div>
+      </div>
+
+      <div class="alg-detail-algo-row">
+        <div class="alg-notation-box mono" id="alg-detail-algo"></div>
+        <button type="button" class="btn-accent" id="alg-detail-copy">Copy Algorithm</button>
+      </div>
+
+      <p class="alg-detail-desc" id="alg-detail-desc"></p>
+
+      <div class="alg-variants-wrap hidden" id="alg-detail-variants-wrap">
+        <span class="modal-label">Alternative Variants</span>
+        <ul class="alg-variants-list" id="alg-detail-variants"></ul>
+      </div>
+
+      <div class="alg-detail-footer">
+        <div class="alg-detail-toggles">
+          <button type="button" class="penalty-btn" id="alg-detail-fav">☆ Favorite</button>
+          <button type="button" class="penalty-btn" id="alg-detail-learned">Mark Learned</button>
+          <button type="button" class="penalty-btn hidden" id="alg-detail-edit">Edit</button>
+          <button type="button" class="penalty-btn penalty-btn-danger hidden" id="alg-detail-delete">Delete</button>
+        </div>
+
+        <div class="alg-detail-nav">
+          <button type="button" class="penalty-btn" id="alg-detail-prev">← Previous</button>
+          <button type="button" class="penalty-btn" id="alg-detail-next">Next →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Thêm / Sửa Custom Algorithm -->
+  <div class="modal-overlay hidden" id="alg-custom-modal" role="dialog" aria-modal="true" aria-labelledby="alg-custom-modal-title">
+    <div class="modal-card glass-surface">
+      <div class="modal-header">
+        <h3 id="alg-custom-modal-title">Add Custom Algorithm</h3>
+        <button type="button" class="ctrl-icon-btn" id="alg-custom-close" aria-label="Đóng">✕</button>
+      </div>
+      <form id="alg-custom-form" class="alg-custom-form">
+        <div class="form-field">
+          <label for="alg-custom-name">Case Name *</label>
+          <input type="text" id="alg-custom-name" class="alg-input" required placeholder="VD: My ZBLL T1" />
+        </div>
+        <div class="practice-form-grid">
+          <div class="form-field">
+            <label for="alg-custom-method">Method</label>
+            <select id="alg-custom-method" class="minimal-select">
+              <option value="CFOP">CFOP</option>
+              <option value="Roux">Roux</option>
+              <option value="ZZ">ZZ</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="alg-custom-category">Category</label>
+            <select id="alg-custom-category" class="minimal-select"></select>
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="alg-custom-notation">Algorithm Notation *</label>
+          <input type="text" id="alg-custom-notation" class="alg-input mono" required placeholder="R U R' U' R' F R2 U' R' U' R U R' F'" />
+        </div>
+        <div class="form-field">
+          <label for="alg-custom-desc">Notes (optional)</label>
+          <textarea id="alg-custom-desc" class="alg-input" rows="2" placeholder="Cách nhận diện hoặc fingertrick..."></textarea>
+        </div>
+        <div class="modal-actions-row">
+          <button type="button" class="penalty-btn" id="alg-custom-cancel">Cancel</button>
+          <button type="submit" class="btn-accent">Save Algorithm</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./script.js"></script>
+</body>
+</html>
