@@ -123,6 +123,9 @@ export function createRoomController({ generateScramble, showToast, isViewActive
     copyCodeBtn: document.getElementById("room-copy-code-btn"),
     readyBtn: document.getElementById("room-ready-btn"),
     startRoundBtn: document.getElementById("room-start-round-btn"),
+    arenaReadyBtn: document.getElementById("room-arena-ready-btn"),
+    arenaStartRoundBtn: document.getElementById("room-arena-start-round-btn"),
+    nextRoundActions: document.getElementById("room-next-round-actions"),
     leaveBtn: document.getElementById("room-leave-btn"),
     expiredBackBtn: document.getElementById("room-expired-back-btn"),
 
@@ -436,6 +439,7 @@ export function createRoomController({ generateScramble, showToast, isViewActive
   async function toggleReady() {
     if (!state.room || !state.myMember) return;
     els.readyBtn.disabled = true;
+    if (els.arenaReadyBtn) els.arenaReadyBtn.disabled = true;
     try {
       const supabase = getSupabaseClient();
       const { error } = await supabase.rpc("set_member_ready", {
@@ -448,6 +452,7 @@ export function createRoomController({ generateScramble, showToast, isViewActive
       showToast(err.message || "Không thể đổi trạng thái Ready");
     } finally {
       els.readyBtn.disabled = false;
+      if (els.arenaReadyBtn) els.arenaReadyBtn.disabled = false;
     }
   }
 
@@ -455,6 +460,7 @@ export function createRoomController({ generateScramble, showToast, isViewActive
     if (!state.room || state.isStartingRound) return;
     state.isStartingRound = true;
     els.startRoundBtn.disabled = true;
+    if (els.arenaStartRoundBtn) els.arenaStartRoundBtn.disabled = true;
 
     try {
       const scramble = await generateScramble();
@@ -726,7 +732,12 @@ export function createRoomController({ generateScramble, showToast, isViewActive
         state.currentRound?.status !== "COMPLETED";
 
       let solveStateText = m.ready ? "Ready" : "Not Ready";
-      if (state.currentRound && state.room.status === "ACTIVE") {
+      const roundDoneWaitingNext = state.currentRound?.status === "COMPLETED" &&
+        state.room?.current_round < state.room?.rounds &&
+        state.room?.status !== "FINISHED";
+      if (roundDoneWaitingNext) {
+        solveStateText = m.ready ? "Ready" : "Waiting";
+      } else if (state.currentRound && state.room.status === "ACTIVE") {
         const res = state.results.find(
           (r) => r.round_id === state.currentRound.id && r.member_id === m.id
         );
@@ -813,24 +824,49 @@ export function createRoomController({ generateScramble, showToast, isViewActive
     els.statusBadge.textContent = room.status;
 
     const myReady = Boolean(state.myMember?.ready);
-    els.readyBtn.textContent = myReady ? "✓ Ready (Click to Unready)" : "Ready";
-    els.readyBtn.classList.toggle("active-penalty", myReady);
-    els.readyBtn.classList.toggle("hidden", room.status === "FINISHED");
-
-    const roundInProgress = state.currentRound && state.currentRound.status !== "COMPLETED";
-    const allReady = state.members.length > 0 && state.members.every((m) => m.ready);
+    const roundInProgress = Boolean(state.currentRound && state.currentRound.status !== "COMPLETED");
+    const roundCompleted = Boolean(state.currentRound && state.currentRound.status === "COMPLETED");
     const hasMoreRounds = room.current_round < room.rounds;
+    const roomCanContinue = room.status !== "FINISHED" && room.status !== "EXPIRED";
+    const canToggleReady =
+      roomCanContinue && (room.status === "LOBBY" || (roundCompleted && hasMoreRounds));
+    const allReady = state.members.length > 0 &&
+      state.members.filter((m) => m.status !== "LEFT").every((m) => m.ready);
     const canStart =
-      room.status !== "FINISHED" &&
-      room.status !== "EXPIRED" &&
+      roomCanContinue &&
       !roundInProgress &&
       allReady &&
-      hasMoreRounds;
+      hasMoreRounds &&
+      !state.isStartingRound;
 
-    els.startRoundBtn.disabled = !canStart || state.isStartingRound;
-    els.startRoundBtn.classList.toggle("hidden", room.status === "FINISHED");
+    const readyLabel = myReady ? "✓ Ready — Click to Unready" : "Ready for Next Round";
+    els.readyBtn.textContent = room.current_round === 0
+      ? (myReady ? "✓ Ready — Click to Unready" : "Ready")
+      : readyLabel;
+    els.readyBtn.classList.toggle("active-penalty", myReady);
+    els.readyBtn.classList.toggle("hidden", !canToggleReady);
+
+    els.startRoundBtn.disabled = !canStart;
+    els.startRoundBtn.classList.toggle("hidden", !roomCanContinue || !hasMoreRounds);
     els.startRoundBtn.textContent =
       room.current_round === 0 ? "Start Round 1" : `Start Round ${room.current_round + 1}`;
+
+    // Show a second, contextual control directly below the completed arena.
+    // This keeps the next-round action visible to participants without scrolling
+    // back to the lobby header.
+    if (els.nextRoundActions) {
+      const showNextRoundActions = roundCompleted && hasMoreRounds && roomCanContinue;
+      els.nextRoundActions.classList.toggle("hidden", !showNextRoundActions);
+    }
+    if (els.arenaReadyBtn) {
+      els.arenaReadyBtn.textContent = myReady ? "✓ Ready — Click to Unready" : "Ready for Next Round";
+      els.arenaReadyBtn.classList.toggle("active-penalty", myReady);
+      els.arenaReadyBtn.disabled = !canToggleReady;
+    }
+    if (els.arenaStartRoundBtn) {
+      els.arenaStartRoundBtn.textContent = `Start Round ${room.current_round + 1}`;
+      els.arenaStartRoundBtn.disabled = !canStart;
+    }
 
     const showArena = Boolean(state.currentRound);
     els.arenaBox.classList.toggle("hidden", !showArena);
@@ -849,7 +885,9 @@ export function createRoomController({ generateScramble, showToast, isViewActive
             Date.now() - new Date(turnMember.last_seen_at).getTime() < 45000);
 
         if (state.currentRound.status === "COMPLETED") {
-          els.turnBanner.textContent = "Round Completed — Ready for next round";
+          els.turnBanner.textContent = hasMoreRounds && roomCanContinue
+            ? "Round Completed — Ready for next round"
+            : "All rounds completed";
           els.skipTurnBtn.classList.add("hidden");
         } else if (isMyTurn) {
           els.turnBanner.textContent = "Your Turn! Hold Space or Touch (0.3s) to solve";
@@ -883,7 +921,7 @@ export function createRoomController({ generateScramble, showToast, isViewActive
       } else {
         els.turnBanner.textContent =
           state.currentRound.status === "COMPLETED"
-            ? "Round Completed"
+            ? (hasMoreRounds && roomCanContinue ? "Round Completed — Ready for next round" : "All rounds completed")
             : "Simultaneous Round — Everyone shares the same scramble & start time";
         els.skipTurnBtn.classList.add("hidden");
 
@@ -980,6 +1018,8 @@ export function createRoomController({ generateScramble, showToast, isViewActive
 
   els.readyBtn.addEventListener("click", toggleReady);
   els.startRoundBtn.addEventListener("click", startNextRound);
+  if (els.arenaReadyBtn) els.arenaReadyBtn.addEventListener("click", toggleReady);
+  if (els.arenaStartRoundBtn) els.arenaStartRoundBtn.addEventListener("click", startNextRound);
   els.leaveBtn.addEventListener("click", leaveCurrentRoom);
   els.expiredBackBtn.addEventListener("click", leaveCurrentRoom);
   els.skipTurnBtn.addEventListener("click", skipOfflineTurn);
