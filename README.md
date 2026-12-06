@@ -1,17 +1,25 @@
-# CUBE TIME
+CUBE TIME — READY FOR NEXT ROUND FIX
 
-Website bấm giờ giải Rubik 3x3 viết bằng HTML, CSS và JavaScript thuần (ES Modules) theo phong cách **Dark Premium + Liquid Glass**.
+Files to replace in your existing project:
+- room.js
+- index.html
+- style.css
 
-## Cấu trúc dự án
+Supabase:
+- Run phase4-ready-next-round-migration.sql once in Supabase SQL Editor.
+- This replaces only public.set_member_ready(uuid, boolean).
+- Existing room data is not deleted or reset.
 
-```text
-CUBE-TIME/
-├── index.html       # Cấu trúc SPA và giao diện các khu vực
-├── style.css        # Thiết kế Dark Premium + Liquid Glass & responsive
-├── script.js        # Điều hướng, Timer, Scramble WCA, Inspection, Session & History
-├── algorithms.js    # (Giai đoạn 3) Thư viện công thức CFOP, Roux, ZZ
-├── statistics.js    # (Giai đoạn 2) Thống kê nâng cao & biểu đồ tiến bộ
-├── supabase.js      # (Giai đoạn 4) Kết nối Supabase
-├── room.js          # (Giai đoạn 4) Chơi chung theo phòng Simultaneous / Turn-Based
-├── assets/          # Logo và tài nguyên giao diện
-└── README.md
+What changed:
+- Adds Ready for Next Round / Unready controls directly inside the arena after a completed round.
+- Keeps the existing lobby Ready control for the initial lobby.
+- Shows Everyone Ready / start availability through the existing realtime refresh path.
+- Shows Waiting / Ready in participant list while waiting between rounds.
+- Does not show a next-round action after the configured final round; instead shows All rounds completed.
+- Reuses the existing set_member_ready and start_room_round RPC flow.
+
+Validation performed:
+- JavaScript syntax check passed with node --check.
+- Verified the three new HTML IDs each exist once and are referenced by room.js.
+
+Please test with two separate browsers/devices after applying the SQL migration.
