@@ -2219,3 +2219,58 @@ body.is-solving .timer-status-text {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* Contextual next-round controls shown inside the arena after a round completes. */
+.room-next-round-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.025);
+  text-align: left;
+}
+
+.room-next-round-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.room-next-round-copy strong {
+  color: var(--text-primary);
+  font-size: 0.9rem;
+}
+
+.room-next-round-copy span {
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+}
+
+.room-next-round-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .room-next-round-actions {
+    align-items: stretch;
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .room-next-round-buttons {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .room-next-round-buttons button {
+    width: 100%;
+  }
+}
